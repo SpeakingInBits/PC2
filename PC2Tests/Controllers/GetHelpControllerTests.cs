@@ -8,7 +8,6 @@ using Moq;
 using PC2.Controllers;
 using PC2.Models;
 using PC2.Services;
-using System.Net;
 
 namespace PC2Tests.Controllers;
 
@@ -26,7 +25,9 @@ public class GetHelpControllerTests
         SetupReCaptcha(ReCaptchaVerificationResult.Passed);
 
         _emailSenderMock = new Mock<IEmailSender>();
-        SetupEmailResponse(HttpStatusCode.Accepted);
+        _emailSenderMock
+            .Setup(s => s.SendHtmlEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+            .Returns(Task.CompletedTask);
 
         IConfiguration config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["PC2Email"] = "info@example.org" })
@@ -56,13 +57,6 @@ public class GetHelpControllerTests
         _reCaptchaMock
             .Setup(r => r.VerifyCheckboxAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(result);
-    }
-
-    private void SetupEmailResponse(HttpStatusCode statusCode)
-    {
-        _emailSenderMock
-            .Setup(s => s.SendHtmlEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
-            .ReturnsAsync(new SendGrid.Response(statusCode, null, null));
     }
 
     private void VerifyEmailSent(Times times)
@@ -233,7 +227,9 @@ public class GetHelpControllerTests
     [TestMethod]
     public async Task Self_EmailFails_ShowsFormWithError()
     {
-        SetupEmailResponse(HttpStatusCode.InternalServerError);
+        _emailSenderMock
+            .Setup(s => s.SendHtmlEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+            .ThrowsAsync(new InvalidOperationException("Email was not sent"));
 
         IActionResult result = await _controller.Self(ValidSelfReferral(), CancellationToken.None);
 

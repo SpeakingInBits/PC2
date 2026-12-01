@@ -81,7 +81,8 @@ if (builder.Configuration.GetSection("EmailSender").Value == "File")
 }
 else
 {
-    builder.Services.AddTransient<IEmailSender, EmailSenderSendGrid>();
+    // A singleton so the Azure email client and its sign-in are reused
+    builder.Services.AddSingleton<IEmailSender, AzureCommunicationEmailSender>();
 }
 
 // Weekly Resource Guide feedback digest email

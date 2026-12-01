@@ -1,70 +1,75 @@
-﻿using SendGrid;
-using SendGrid.Helpers.Mail;
+﻿using Azure;
+using Azure.Communication.Email;
+using Azure.Identity;
 
 namespace IdentityLogin.Models
 {
     public interface IEmailSender
     {
-        Task<Response> SendEmailAsync(string Name, string Email, string Phone, string Subject, string Message);
-
         /// <summary>
-        /// Sends an HTML email from the PC2 noreply address
+        /// Sends an HTML email from the PC2 noreply address. Throws if the email could not be sent.
         /// </summary>
         /// <param name="toEmail">The recipient's email address</param>
         /// <param name="subject">The subject of the email</param>
         /// <param name="plainTextContent">The plain text version of the email for clients that don't display HTML</param>
         /// <param name="htmlContent">The HTML version of the email</param>
-        Task<Response> SendHtmlEmailAsync(string toEmail, string subject, string plainTextContent, string htmlContent);
+        Task SendHtmlEmailAsync(string toEmail, string subject, string plainTextContent, string htmlContent);
     }
 
-    public class EmailSenderSendGrid : IEmailSender
+    /// <summary>
+    /// Sends email through Azure Communication Services, signing in with the app's managed identity
+    /// (or your Azure CLI / Visual Studio sign-in when run locally).
+    /// </summary>
+    public class AzureCommunicationEmailSender : IEmailSender
     {
-        private readonly IConfiguration _config;
-        public EmailSenderSendGrid(IConfiguration config)
+        public const string EndpointKey = "AzureCommunicationServices:Endpoint";
+
+        private readonly Lazy<EmailClient> _client;
+        private readonly string? _senderAddress;
+
+        public AzureCommunicationEmailSender(IConfiguration config)
+            : this(() => CreateClient(config[EndpointKey]), config.GetSection("PC2NoReplyEmail").Value)
         {
-            _config = config;
         }
 
-        /// <summary>
-        /// Sends an information request to PC2 from users. Email will be sent to the PC2 information email,
-        /// sent from a noreply address
-        /// </summary>
-        /// <param name="Name">The users name</param>
-        /// <param name="Email">The users email address</param>
-        /// <param name="Phone">The users phone number</param>
-        /// <param name="Subject">The subject of the email</param>
-        /// <param name="Message">The message of the email</param>
-        public async Task<Response> SendEmailAsync(string Name, string Email, string Phone, string Subject, string Message)
+        /// <param name="createClient">Creates the client the first time an email is sent</param>
+        /// <param name="senderAddress">The noreply address. It must be a sender address on a domain connected to the
+        /// Communication Services resource.</param>
+        public AzureCommunicationEmailSender(Func<EmailClient> createClient, string? senderAddress)
         {
-            string apiKey = _config.GetSection("PC2SendGridAPIKey").Value;
-            string PC2Email = _config.GetSection("PC2Email").Value;
-            string noReplyEmail = _config.GetSection("PC2NoReplyEmail").Value;
-            SendGridClient client = new(apiKey);
-            SendGridMessage msg = new()
+            // Created on first use, so a missing setting fails the send (which is logged) instead of the page or app startup
+            _client = new Lazy<EmailClient>(createClient);
+            _senderAddress = senderAddress;
+        }
+
+        public async Task SendHtmlEmailAsync(string toEmail, string subject, string plainTextContent, string htmlContent)
+        {
+            if (string.IsNullOrWhiteSpace(_senderAddress))
             {
-                From = new EmailAddress(noReplyEmail, "From: PC2 Website"),
-                Subject = Subject,
-                PlainTextContent = "From: " + Name + 
-                "\nEmail: " + Email + 
-                "\nPhone: " + Phone + ",\n\n" + 
-                Message,
-            };
-            msg.AddTo(new EmailAddress(PC2Email, "PC2 Team"));
-            return await client.SendEmailAsync(msg);
+                throw new InvalidOperationException("PC2NoReplyEmail is not configured.");
+            }
+
+            EmailMessage message = new(
+                senderAddress: _senderAddress,
+                recipientAddress: toEmail,
+                content: new EmailContent(subject) { PlainText = plainTextContent, Html = htmlContent });
+
+            // Waits until Azure has accepted or rejected the email, so a failed send is reported to the caller
+            EmailSendOperation operation = await _client.Value.SendAsync(WaitUntil.Completed, message);
+            if (operation.Value.Status != EmailSendStatus.Succeeded)
+            {
+                throw new InvalidOperationException($"Email {operation.Id} was not sent. Status: {operation.Value.Status}");
+            }
         }
 
-        public async Task<Response> SendHtmlEmailAsync(string toEmail, string subject, string plainTextContent, string htmlContent)
+        private static EmailClient CreateClient(string? endpoint)
         {
-            string apiKey = _config.GetSection("PC2SendGridAPIKey").Value;
-            string noReplyEmail = _config.GetSection("PC2NoReplyEmail").Value;
-            SendGridClient client = new(apiKey);
-            SendGridMessage msg = MailHelper.CreateSingleEmail(
-                new EmailAddress(noReplyEmail, "PC2 Website"),
-                new EmailAddress(toEmail),
-                subject,
-                plainTextContent,
-                htmlContent);
-            return await client.SendEmailAsync(msg);
+            if (string.IsNullOrWhiteSpace(endpoint))
+            {
+                throw new InvalidOperationException($"{EndpointKey} is not configured.");
+            }
+
+            return new EmailClient(new Uri(endpoint), new DefaultAzureCredential());
         }
     }
 }

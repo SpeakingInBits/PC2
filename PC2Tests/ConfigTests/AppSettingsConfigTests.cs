@@ -21,13 +21,6 @@ public class AppSettingsConfigTests
     }
 
     [TestMethod]
-    public void PC2SendGridAPIKey_IsPresent()
-    {
-        var section = _config["PC2SendGridAPIKey"];
-        Assert.IsNotNull(section, "PC2SendGridAPIKey is missing in appsettings.json");
-    }
-
-    [TestMethod]
     public void PC2Email_IsPresent()
     {
         var section = _config["PC2Email"];
@@ -42,10 +35,18 @@ public class AppSettingsConfigTests
     }
 
     [TestMethod]
-    public void EmailSender_IsSendGrid()
+    public void EmailSender_IsAzureCommunicationServices()
     {
         // "File" only belongs in appsettings.Development.json; in production it would silently stop all email
-        Assert.AreEqual("SendGrid", _config["EmailSender"], "EmailSender must be SendGrid in appsettings.json");
+        Assert.AreEqual("AzureCommunicationServices", _config["EmailSender"],
+            "EmailSender must be AzureCommunicationServices in appsettings.json");
+    }
+
+    [TestMethod]
+    public void AzureCommunicationServices_Endpoint_IsPresent()
+    {
+        var value = _config["AzureCommunicationServices:Endpoint"];
+        Assert.IsNotNull(value, "AzureCommunicationServices:Endpoint is missing in appsettings.json");
     }
 
     [TestMethod]

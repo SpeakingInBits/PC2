@@ -110,13 +110,7 @@ public class FeedbackDigestService
 
         try
         {
-            SendGrid.Response response = await _emailSender.SendHtmlEmailAsync(recipient, subject, plainText, html);
-            if (!response.IsSuccessStatusCode)
-            {
-                string body = response.Body == null ? "" : await response.Body.ReadAsStringAsync(cancellationToken);
-                _logger.LogError("Feedback digest email failed with HTTP status {StatusCode}: {Body}", response.StatusCode, body);
-                return new FeedbackDigestResult(FeedbackDigestStatus.Failed, feedback.Count);
-            }
+            await _emailSender.SendHtmlEmailAsync(recipient, subject, plainText, html);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
