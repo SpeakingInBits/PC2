@@ -5,7 +5,6 @@ using Microsoft.Extensions.Options;
 using Moq;
 using PC2.Models;
 using PC2.Services;
-using System.Net;
 
 namespace PC2Tests.Services;
 
@@ -24,11 +23,6 @@ public class ReferralEmailServiceTests
     public void Setup()
     {
         _emailSenderMock = new Mock<IEmailSender>();
-        SetupEmailResponse(HttpStatusCode.Accepted);
-    }
-
-    private void SetupEmailResponse(HttpStatusCode statusCode)
-    {
         _emailSenderMock
             .Setup(s => s.SendHtmlEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
             .Callback<string, string, string, string>((to, subject, plainText, html) =>
@@ -38,7 +32,7 @@ public class ReferralEmailServiceTests
                 _sentPlainText = plainText;
                 _sentHtml = html;
             })
-            .ReturnsAsync(new SendGrid.Response(statusCode, null, null));
+            .Returns(Task.CompletedTask);
     }
 
     private ReferralEmailService CreateService(string? pc2Email = PC2Email)
@@ -169,17 +163,9 @@ public class ReferralEmailServiceTests
     [TestMethod]
     public async Task SendAsync_EmailFails_ReturnsFalse()
     {
-        SetupEmailResponse(HttpStatusCode.Unauthorized);
-
-        Assert.IsFalse(await CreateService().SendAsync(ChildReferral(), isSpamCheckSkipped: false));
-    }
-
-    [TestMethod]
-    public async Task SendAsync_EmailThrows_ReturnsFalse()
-    {
         _emailSenderMock
             .Setup(s => s.SendHtmlEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
-            .ThrowsAsync(new HttpRequestException("SendGrid is down"));
+            .ThrowsAsync(new InvalidOperationException("Email was not sent"));
 
         Assert.IsFalse(await CreateService().SendAsync(ChildReferral(), isSpamCheckSkipped: false));
     }

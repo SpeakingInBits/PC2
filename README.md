@@ -54,7 +54,7 @@ and temporarily set `GoogleReCaptcha:MinimumScore` to `1.0` so every submission 
 
 ### Resource Guide Feedback Emails
 Visitors can leave feedback after searching the Resource Guide. Admin and Staff can view it at `/Feedback` (linked from the Admin Dashboard).
-New feedback is emailed to PC2 in a single weekly digest, sent by a background service (`FeedbackDigestBackgroundService`) using SendGrid.
+New feedback is emailed to PC2 in a single weekly digest, sent by a background service (`FeedbackDigestBackgroundService`).
 Feedback that has been emailed or marked as reviewed on the website is never emailed again.
 
 Settings are in the `FeedbackDigest` section of `appsettings.json`:
@@ -68,13 +68,27 @@ the email is sent the next time the app checks (every 15 minutes while running).
 
 #### Testing emails in development
 `appsettings.Development.json` sets `"EmailSender": "File"`, so in development emails are saved as HTML files in `PC2/DevEmails/`
-(ignored by git) instead of being sent. Open a file in a browser to see the email. No SendGrid key is needed and nothing is delivered.
+(ignored by git) instead of being sent. Open a file in a browser to see the email. Nothing is delivered.
 
 - **Send the digest manually:** sign in as an admin, go to the Admin Dashboard > Resource Guide Feedback, and click **Email New Feedback Now**.
 - **Test the weekly schedule:** set `FeedbackDigest:Enabled` to `true` in `appsettings.Development.json` (or user secrets) and run the app.
   The seed data includes new feedback from over a week ago, so the digest is due and is saved within a few seconds of startup.
   Re-run the feedback section of `PC2-TestData.sql` after deleting all rows from `Feedback` and then `FeedbackDigests` to reset it.
-- **Send real email from development:** set `EmailSender` to `SendGrid` in user secrets and configure the SendGrid settings.
+- **Send real email from development:** set `EmailSender` to `AzureCommunicationServices` in user secrets, along with the settings in
+  [Sending Email](#sending-email). Sign in with `az login` as an account with access to the Communication Services resource.
+
+### Sending Email
+The site emails Get Help referrals and the weekly feedback digest through [Azure Communication Services Email](https://learn.microsoft.com/azure/communication-services/concepts/email/email-overview).
+It signs in with the App Service's managed identity, so there is no email key or password to store. Production needs these app settings:
+- `AzureCommunicationServices__Endpoint` - the Communication Services resource's endpoint, e.g. `https://<name>.unitedstates.communication.azure.com/`.
+- `PC2NoReplyEmail` - the address emails are sent from. It must be a sender address on the email domain connected to the Communication Services resource.
+- `PC2Email` - where referrals (and, unless `FeedbackDigest:Recipient` is set, the feedback digest) are sent.
+
+The managed identity the app signs in with needs the **Communication and Email Service Owner** role on the Communication Services
+resource. When the `AZURE_CLIENT_ID` app setting is set, that is the user-assigned identity it names, not the system-assigned one.
+
+If an email can't be sent, the error is logged to Application Insights. Get Help visitors are asked to try again or call PC2, and the
+feedback digest is retried every 15 minutes.
 
 ### Get Help Referral Forms
 The forms are linked from the **Get Help** tab in the main menu and the **Get Help** button on the Contact Us page. Both go to `/GetHelp`, where visitors choose between asking for help for themselves or their family

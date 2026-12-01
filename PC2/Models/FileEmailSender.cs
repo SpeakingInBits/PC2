@@ -1,13 +1,12 @@
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
-using SendGrid;
 
 namespace IdentityLogin.Models
 {
     /// <summary>
     /// Saves emails as HTML files instead of sending them, so email features can be tested in development
-    /// without SendGrid or sending real email. Enabled by setting "EmailSender" to "File" in configuration.
+    /// without sending real email. Enabled by setting "EmailSender" to "File" in configuration.
     /// </summary>
     public class FileEmailSender : IEmailSender
     {
@@ -28,21 +27,7 @@ namespace IdentityLogin.Models
                 : Path.Combine(environment.ContentRootPath, "DevEmails");
         }
 
-        public async Task<Response> SendEmailAsync(string Name, string Email, string Phone, string Subject, string Message)
-        {
-            string plainText = "From: " + Name +
-                "\nEmail: " + Email +
-                "\nPhone: " + Phone + ",\n\n" +
-                Message;
-            return await SaveAsync(_config.GetSection("PC2Email").Value ?? "", Subject, plainText, null);
-        }
-
-        public async Task<Response> SendHtmlEmailAsync(string toEmail, string subject, string plainTextContent, string htmlContent)
-        {
-            return await SaveAsync(toEmail, subject, plainTextContent, htmlContent);
-        }
-
-        private async Task<Response> SaveAsync(string toEmail, string subject, string plainTextContent, string? htmlContent)
+        public async Task SendHtmlEmailAsync(string toEmail, string subject, string plainTextContent, string htmlContent)
         {
             System.IO.Directory.CreateDirectory(Directory);
 
@@ -62,22 +47,14 @@ namespace IdentityLogin.Models
             file.Append($"<tr><td><strong>Subject:</strong></td><td>{Encode(subject)}</td></tr>");
             file.Append($"<tr><td><strong>Saved:</strong></td><td>{DateTime.Now:F}</td></tr>");
             file.Append("</table>");
-            if (htmlContent != null)
-            {
-                file.Append(htmlContent);
-                file.Append("<details style=\"margin-top: 24px;\"><summary>Plain text version</summary>");
-            }
+            file.Append(htmlContent);
+            file.Append("<details style=\"margin-top: 24px;\"><summary>Plain text version</summary>");
             file.Append($"<pre style=\"white-space: pre-wrap;\">{Encode(plainTextContent)}</pre>");
-            if (htmlContent != null)
-            {
-                file.Append("</details>");
-            }
+            file.Append("</details>");
             file.Append("</body></html>");
 
             await File.WriteAllTextAsync(filePath, file.ToString());
             _logger.LogInformation("Email \"{Subject}\" to {To} was saved to {FilePath} instead of being sent.", subject, toEmail, filePath);
-
-            return new Response(HttpStatusCode.Accepted, null, null);
         }
 
         private static string Encode(string value) => WebUtility.HtmlEncode(value);
