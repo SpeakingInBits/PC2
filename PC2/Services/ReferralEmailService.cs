@@ -65,15 +65,9 @@ public class ReferralEmailService
 
         try
         {
-            SendGrid.Response response = await _emailSender.SendHtmlEmailAsync(recipient, subject,
+            await _emailSender.SendHtmlEmailAsync(recipient, subject,
                 BuildPlainText(referral, sections, submittedAt, isSpamCheckSkipped),
                 BuildHtml(referral, sections, submittedAt, isSpamCheckSkipped));
-            if (!response.IsSuccessStatusCode)
-            {
-                string body = response.Body == null ? "" : await response.Body.ReadAsStringAsync(cancellationToken);
-                _logger.LogError("Referral email failed with HTTP status {StatusCode}: {Body}", response.StatusCode, body);
-                return false;
-            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

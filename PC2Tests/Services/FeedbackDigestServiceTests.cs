@@ -7,7 +7,6 @@ using Moq;
 using PC2.Data;
 using PC2.Models;
 using PC2.Services;
-using System.Net;
 
 namespace PC2Tests.Services;
 
@@ -43,7 +42,9 @@ public class FeedbackDigestServiceTests
         _context = new ApplicationDbContext(options);
 
         _emailSenderMock = new Mock<IEmailSender>();
-        SetupEmailResponse(HttpStatusCode.Accepted);
+        _emailSenderMock
+            .Setup(s => s.SendHtmlEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+            .Returns(Task.CompletedTask);
 
         _timeProvider = new FakeTimeProvider { UtcNow = SundayEightAmUtc.AddHours(1) };
         _options = new FeedbackDigestOptions();
@@ -64,13 +65,6 @@ public class FeedbackDigestServiceTests
 
         return new FeedbackDigestService(_context, _emailSenderMock.Object, Options.Create(_options), config,
             _timeProvider, Mock.Of<ILogger<FeedbackDigestService>>());
-    }
-
-    private void SetupEmailResponse(HttpStatusCode statusCode)
-    {
-        _emailSenderMock
-            .Setup(s => s.SendHtmlEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
-            .ReturnsAsync(new SendGrid.Response(statusCode, null, null));
     }
 
     private async Task<Feedback> AddFeedbackAsync(DateTime submittedAt, bool isResourceFound = false,
@@ -262,9 +256,11 @@ public class FeedbackDigestServiceTests
     }
 
     [TestMethod]
-    public async Task SendIfDueAsync_EmailRejected_ReturnsFailedAndKeepsFeedbackNew()
+    public async Task SendIfDueAsync_EmailFails_ReturnsFailedAndKeepsFeedbackNew()
     {
-        SetupEmailResponse(HttpStatusCode.Unauthorized);
+        _emailSenderMock
+            .Setup(s => s.SendHtmlEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+            .ThrowsAsync(new InvalidOperationException("Email was not sent"));
         Feedback feedback = await AddFeedbackAsync(SundayEightAmUtc.AddDays(-2));
 
         FeedbackDigestResult result = await CreateService().SendIfDueAsync();
@@ -272,20 +268,6 @@ public class FeedbackDigestServiceTests
         Assert.AreEqual(FeedbackDigestStatus.Failed, result.Status);
         Assert.IsNull(feedback.FeedbackDigestId);
         Assert.AreEqual(0, await _context.FeedbackDigests.CountAsync());
-    }
-
-    [TestMethod]
-    public async Task SendIfDueAsync_EmailThrows_ReturnsFailedAndKeepsFeedbackNew()
-    {
-        _emailSenderMock
-            .Setup(s => s.SendHtmlEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
-            .ThrowsAsync(new HttpRequestException("SendGrid is down"));
-        Feedback feedback = await AddFeedbackAsync(SundayEightAmUtc.AddDays(-2));
-
-        FeedbackDigestResult result = await CreateService().SendIfDueAsync();
-
-        Assert.AreEqual(FeedbackDigestStatus.Failed, result.Status);
-        Assert.IsNull(feedback.FeedbackDigestId);
     }
 
     [TestMethod]

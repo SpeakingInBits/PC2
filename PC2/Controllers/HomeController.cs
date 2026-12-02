@@ -5,7 +5,6 @@ using Microsoft.CSharp.RuntimeBinder;
 using Microsoft.EntityFrameworkCore;
 using PC2.Data;
 using PC2.Models;
-using SendGrid;
 using System.Diagnostics;
 
 namespace PC2.Controllers;

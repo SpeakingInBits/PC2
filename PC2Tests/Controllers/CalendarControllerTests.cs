@@ -730,7 +730,8 @@ public class CalendarControllerTests
     public async Task Create_NeverEnding_CreatesAYearOfDates()
     {
         // Arrange
-        DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+        // The controller uses Pacific time, which can be a day behind the UTC build server's DateTime.Today
+        DateOnly today = CalendarEventDB.Today();
         DateOnly start = NextWeekday(DayOfWeek.Monday);
         var model = CreateRepeatingModel(start, new RecurrenceInputModel { Repeat = RepeatOption.MonthlyByDate });
 

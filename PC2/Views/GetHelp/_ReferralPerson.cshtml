@@ -79,12 +79,6 @@
                         <option value="">@emptyOption</option>
                     </select>
                     break;
-                case nameof(ReferralPerson.CountryOfOrigin):
-                    <select asp-for="CountryOfOrigin" class="form-select" asp-items="new SelectList(choices!, Model.CountryOfOrigin)"
-                            required="@isRequired" data-msg-required="@requiredMessage">
-                        <option value="">@emptyOption</option>
-                    </select>
-                    break;
             }
             @* Filled in by the server, or by jQuery Validation *@
             <span class="d-block text-danger @(error == null ? "field-validation-valid" : "field-validation-error")"

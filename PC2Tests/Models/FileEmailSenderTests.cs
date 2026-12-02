@@ -3,7 +3,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Moq;
-using System.Net;
 
 namespace PC2Tests.Models;
 
@@ -42,9 +41,8 @@ public class FileEmailSenderTests
     [TestMethod]
     public async Task SendHtmlEmailAsync_SavesEmailToFile()
     {
-        var response = await _sender.SendHtmlEmailAsync("feedback@example.org", "Weekly <Feedback>", "Plain text", "<p>Html body</p>");
+        await _sender.SendHtmlEmailAsync("feedback@example.org", "Weekly <Feedback>", "Plain text", "<p>Html body</p>");
 
-        Assert.AreEqual(HttpStatusCode.Accepted, response.StatusCode);
         string[] files = Directory.GetFiles(_directory, "*.html");
         Assert.HasCount(1, files);
 
@@ -54,16 +52,6 @@ public class FileEmailSenderTests
         Assert.Contains("Weekly &lt;Feedback&gt;", content);
         Assert.Contains("<p>Html body</p>", content);
         Assert.Contains("Plain text", content);
-    }
-
-    [TestMethod]
-    public async Task SendEmailAsync_SavesContactEmailToPC2Email()
-    {
-        await _sender.SendEmailAsync("Test User", "user@example.org", "555-555-5555", "Question", "Hello <there>");
-
-        string content = await File.ReadAllTextAsync(Directory.GetFiles(_directory, "*.html").Single());
-        Assert.Contains("info@example.org", content);
-        Assert.Contains("Hello &lt;there&gt;", content);
     }
 
     [TestMethod]

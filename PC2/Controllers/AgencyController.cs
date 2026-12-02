@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Newtonsoft.Json;
+using System.Text.Json;
 using PC2.Data;
 using PC2.Models;
 
@@ -33,7 +33,7 @@ namespace PC2.Controllers
         {
             if (ModelState.IsValid)
             {
-                string[] serviceArray = JsonConvert.DeserializeObject<string[]>(services);
+                string[] serviceArray = JsonSerializer.Deserialize<string[]>(services);
                 for (int i = 0; i < serviceArray.Length; i++)
                 {
                     // Skips categories renamed or deleted while the form was open
@@ -73,7 +73,7 @@ namespace PC2.Controllers
         {
             if (ModelState.IsValid)
             {
-                string[] serviceArray = JsonConvert.DeserializeObject<string[]>(servicesRemoved);
+                string[] serviceArray = JsonSerializer.Deserialize<string[]>(servicesRemoved);
                 List<AgencyCategory> removedCategories = new List<AgencyCategory>();
                 for (int i = 0; i < serviceArray.Length; i++)
                 {
@@ -86,7 +86,7 @@ namespace PC2.Controllers
                     removedCategories.Add(temp);
                     agency.AgencyCategories.Add(temp);
                 }
-                serviceArray = JsonConvert.DeserializeObject<string[]>(servicesAdded);
+                serviceArray = JsonSerializer.Deserialize<string[]>(servicesAdded);
                 for (int i = 0; i < serviceArray.Length; i++)
                 {
                     AgencyCategory? temp = await AgencyCategoryDB.GetAgencyCategory(_context, serviceArray[i]);

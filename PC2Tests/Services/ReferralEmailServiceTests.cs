@@ -5,7 +5,6 @@ using Microsoft.Extensions.Options;
 using Moq;
 using PC2.Models;
 using PC2.Services;
-using System.Net;
 
 namespace PC2Tests.Services;
 
@@ -24,11 +23,6 @@ public class ReferralEmailServiceTests
     public void Setup()
     {
         _emailSenderMock = new Mock<IEmailSender>();
-        SetupEmailResponse(HttpStatusCode.Accepted);
-    }
-
-    private void SetupEmailResponse(HttpStatusCode statusCode)
-    {
         _emailSenderMock
             .Setup(s => s.SendHtmlEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
             .Callback<string, string, string, string>((to, subject, plainText, html) =>
@@ -38,7 +32,7 @@ public class ReferralEmailServiceTests
                 _sentPlainText = plainText;
                 _sentHtml = html;
             })
-            .ReturnsAsync(new SendGrid.Response(statusCode, null, null));
+            .Returns(Task.CompletedTask);
     }
 
     private ReferralEmailService CreateService(string? pc2Email = PC2Email)
@@ -64,7 +58,7 @@ public class ReferralEmailServiceTests
         Child = new ReferralPerson
         {
             FirstName = "Sam", LastName = "Rivera", DateOfBirth = new DateTime(2012, 3, 4), Diagnosis = "Suspected",
-            Race = "Two or more races", PrimaryLanguage = "Spanish", CountryOfOrigin = "Mexico"
+            Race = "Two or more races", PrimaryLanguage = "Spanish"
         },
         // Typed before switching to "My child", so it should be left out of the email
         Self = new ReferralPerson { FirstName = "Hidden", Email = "hidden@example.com" },
@@ -103,7 +97,8 @@ public class ReferralEmailServiceTests
         StringAssert.Contains(_sentPlainText, "PARENT OR CAREGIVER DETAILS");
         StringAssert.Contains(_sentPlainText, "CHILD DETAILS");
         StringAssert.Contains(_sentPlainText, "Date of birth: March 4, 2012");
-        StringAssert.Contains(_sentPlainText, "Country of origin: Mexico");
+        StringAssert.Contains(_sentPlainText, "Primary language: Spanish");
+        Assert.IsFalse(_sentPlainText!.Contains("Country of origin"));
         StringAssert.Contains(_sentHtml, "<a href=\"mailto:jamie@example.com\">jamie@example.com</a>");
         StringAssert.Contains(_sentHtml, "<a href=\"tel:2535550100\">(253) 555-0100</a>");
     }
@@ -169,17 +164,9 @@ public class ReferralEmailServiceTests
     [TestMethod]
     public async Task SendAsync_EmailFails_ReturnsFalse()
     {
-        SetupEmailResponse(HttpStatusCode.Unauthorized);
-
-        Assert.IsFalse(await CreateService().SendAsync(ChildReferral(), isSpamCheckSkipped: false));
-    }
-
-    [TestMethod]
-    public async Task SendAsync_EmailThrows_ReturnsFalse()
-    {
         _emailSenderMock
             .Setup(s => s.SendHtmlEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
-            .ThrowsAsync(new HttpRequestException("SendGrid is down"));
+            .ThrowsAsync(new InvalidOperationException("Email was not sent"));
 
         Assert.IsFalse(await CreateService().SendAsync(ChildReferral(), isSpamCheckSkipped: false));
     }
