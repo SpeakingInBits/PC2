@@ -27,6 +27,11 @@ is hosted on Azure SQL Database.
    job opportunities, and Resource Guide feedback.
 5. Run the website to create default roles and admin login.
 
+### Admin Credentials
+Sign in with the default admin login created in step 5:
+- Username: `admin@pc2online.org`
+- Password: `Password01#`
+
 ### Azure Blob Storage
 Azurite emulator is included as a dependency and runs automatically in Visual Studio. See [Azurite documentation](https://learn.microsoft.com/en-us/azure/storage/common/storage-use-azurite?tabs=visual-studio) for details.
 
@@ -148,10 +153,6 @@ Automated tools find roughly a third of accessibility problems. When changing a 
 - Run [Accessibility Insights for Web](https://accessibilityinsights.io/docs/web/overview/) **FastPass**, or Lighthouse in Chrome/Edge DevTools.
 - Try the page with the free [NVDA](https://www.nvaccess.org/) screen reader.
 - Zoom the browser to 200% and narrow the window to 320px wide. Content shouldn't be cut off or need sideways scrolling.
-
-## Admin Credentials
-- Username: `admin@pc2online.org`
-- Password: `Password01#`
 
 ## Contributors
 Made possible by [contributors](https://github.com/SpeakingInBits/PC2/graphs/contributors) and students at Clover Park Technical College.
