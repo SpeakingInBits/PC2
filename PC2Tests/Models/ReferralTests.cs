@@ -60,8 +60,7 @@ public class ReferralTests
         OkToText = "Yes",
         Email = "jamie@example.com",
         Race = "Prefer not to say",
-        PrimaryLanguage = "English",
-        CountryOfOrigin = "United States"
+        PrimaryLanguage = "English"
     };
 
     private static ReferralPerson PersonWithDisability() => new()
@@ -71,8 +70,7 @@ public class ReferralTests
         DateOfBirth = new DateTime(2012, 3, 4),
         Diagnosis = "Suspected",
         Race = "Two or more races",
-        PrimaryLanguage = "Spanish",
-        CountryOfOrigin = "Mexico"
+        PrimaryLanguage = "Spanish"
     };
 
     private static ProfessionalReferral CompleteProfessionalReferral(string hasConsent = "Yes") => new()
@@ -215,9 +213,9 @@ public class ReferralTests
     public void SelfReferral_PersonChoiceNotOffered_IsInvalid()
     {
         SelfReferral referral = CompleteSelfReferral(ReferralChoices.Myself);
-        referral.Self.CountryOfOrigin = "Atlantis";
+        referral.Self.PrimaryLanguage = "Klingon";
 
-        Assert.IsTrue(HasErrorFor(Validate(referral), "Self.CountryOfOrigin"));
+        Assert.IsTrue(HasErrorFor(Validate(referral), "Self.PrimaryLanguage"));
     }
 
     [TestMethod]

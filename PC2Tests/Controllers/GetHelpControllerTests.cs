@@ -79,7 +79,7 @@ public class GetHelpControllerTests
         FamilyMember = new ReferralPerson
         {
             FirstName = "Chris", LastName = "Rivera", DateOfBirth = new DateTime(1980, 1, 2), Diagnosis = "Yes",
-            Race = "Unknown", PrimaryLanguage = "English", CountryOfOrigin = "United States"
+            Race = "Unknown", PrimaryLanguage = "English"
         },
         CaringWithoutPay = "Yes",
         Situation = "Chris needs help finding housing.",
