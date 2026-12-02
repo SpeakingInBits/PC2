@@ -58,7 +58,7 @@ public class ReferralEmailServiceTests
         Child = new ReferralPerson
         {
             FirstName = "Sam", LastName = "Rivera", DateOfBirth = new DateTime(2012, 3, 4), Diagnosis = "Suspected",
-            Race = "Two or more races", PrimaryLanguage = "Spanish", CountryOfOrigin = "Mexico"
+            Race = "Two or more races", PrimaryLanguage = "Spanish"
         },
         // Typed before switching to "My child", so it should be left out of the email
         Self = new ReferralPerson { FirstName = "Hidden", Email = "hidden@example.com" },
@@ -97,7 +97,8 @@ public class ReferralEmailServiceTests
         StringAssert.Contains(_sentPlainText, "PARENT OR CAREGIVER DETAILS");
         StringAssert.Contains(_sentPlainText, "CHILD DETAILS");
         StringAssert.Contains(_sentPlainText, "Date of birth: March 4, 2012");
-        StringAssert.Contains(_sentPlainText, "Country of origin: Mexico");
+        StringAssert.Contains(_sentPlainText, "Primary language: Spanish");
+        Assert.IsFalse(_sentPlainText!.Contains("Country of origin"));
         StringAssert.Contains(_sentHtml, "<a href=\"mailto:jamie@example.com\">jamie@example.com</a>");
         StringAssert.Contains(_sentHtml, "<a href=\"tel:2535550100\">(253) 555-0100</a>");
     }
