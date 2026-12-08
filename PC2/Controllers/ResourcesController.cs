@@ -17,11 +17,6 @@ namespace PC2.Controllers
             _telemetryClient = telemetryClient;
         }
 
-        public IActionResult Index()
-        {
-            return View();
-        }
-
         /// <summary>
         /// Searches for agencies with the category the user selected from the table of categories.
         /// </summary>
@@ -128,43 +123,12 @@ namespace PC2.Controllers
             return View(agency);
         }
             
+        /// <summary>
+        /// No longer linked from the site; kept at its URL so its PDFs can still be retrieved
+        /// </summary>
         public IActionResult DisabilityAwareness()
         {
             return View();
-        }
-
-        public async Task<IActionResult> ResourceLinks()
-        {
-            List<ResourceLink> links = await ResourceLinkDB.GetAllAsync(_context);
-            return View(links);
-        }
-
-        public IActionResult AgeSpecificIssues()
-        {
-            return View();
-        }
-
-        public IActionResult LegislativeLinksAndEvents()
-        {
-            return View();
-        }
-
-        public IActionResult EmergencyPreparedness()
-        {
-            return View();
-        }
-
-        public IActionResult EquipmentExchange()
-        {
-            return View();
-        }
-
-        /// <summary>
-        /// The Virtual Closet was renamed to Emma's Exceptional Equipment Exchange; keeps old links and bookmarks working
-        /// </summary>
-        public IActionResult VirtualCloset()
-        {
-            return RedirectToActionPermanent(nameof(EquipmentExchange));
         }
 
         public async Task <IActionResult> FocusNewsletters()

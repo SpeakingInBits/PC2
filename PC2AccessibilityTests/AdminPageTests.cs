@@ -25,8 +25,6 @@ public class AdminPageTests
     [DataRow("/Jobs/Create")]
     [DataRow("/People")]
     [DataRow("/People/Create")]
-    [DataRow("/ResourceLinks/Manage")]
-    [DataRow("/ResourceLinks/Create")]
     [DataRow("/UserManagement")]
     [DataRow("/UserManagement/Create")]
     [DataRow("/Identity/Account/Manage")]
